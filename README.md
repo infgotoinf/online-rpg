@@ -25,8 +25,9 @@ This template was inspired and relied a lot on the [official raylib gamejam temp
     gh repo create -c -p https://github.com/infgotoinf/enjoy-raylib <YOUR-REPO-NAME> --public
     ```
 2. Edit project information in the `Makefile`.
-3. Then install [build dependencies](#build-dependencies).
-4. And finally [build the project](#build-instructions).
+3. Edit raylib settings by uncommenting lines in the huge code comment in `CMakeLists.txt`.
+4. Then install [build dependencies](#build-dependencies).
+5. And finally [build the project](#build-instructions).
 
 Enjoy 😎 🤙
 
@@ -55,7 +56,7 @@ _[Steam Release](https://link)_
 ## Build dependencies
 
 > [!NOTE]
-> You can use Raylib package unless you are on Windows. You need emscripten only if you build for the Web.
+> You need emscripten only if you build for the Web.
 
 ### Windows
 

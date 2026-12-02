@@ -68,13 +68,63 @@ set(FETCHCONTENT_BASE_DIR ${CMAKE_BINARY_DIR}/../../_deps)
 
 # === Dependencies ===
 if (${USE_RAYLIB} STREQUAL "TRUE")
-    # Fetch raylib if it wasn't found
-    # https://github.com/raysan5/raylib/releases
+    # Raylib settings
+    # https://github.com/raysan5/raylib/wiki/CMake-Build-Options
+
+    ## Uncomment to disable feature you don't need
+    set(SUPPORT_CAMERA_SYSTEM   OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_GESTURES_SYSTEM OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_PRAND_GENERATOR OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_MOUSE_GESTURES  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_GIF_RECORDING   OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_SCREEN_CAPTURE  OFF CACHE BOOL "" FORCE)
+    # Working with images
+    set(SUPPORT_CLIPBOARD_IMAGE    OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_IMAGE_EXPORT       OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_IMAGE_GENERATION   OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_IMAGE_MANIPULATION OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_SAVE_PNG           OFF CACHE BOOL "" FORCE)
+
+    ## File formats
+    # Includes all off-by-default formats, comment if you
+    # wanna use only some specific file formats
+    set(INCLUDE_EVERYTHING ON CACHE BOOL "" FORCE)
+    # Images
+    # set(SUPPORT_FILEFORMAT_BMP ON CACHE BOOL "" FORCE)
+    # set(SUPPORT_FILEFORMAT_JPG ON CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_PNG OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_GIF OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_QOI OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_DDS OFF CACHE BOOL "" FORCE)
+    # Fonts
+    set(SUPPORT_FILEFORMAT_FNT OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_TTF OFF CACHE BOOL "" FORCE)
+    # Other
+    set(SUPPORT_FILEFORMAT_OBJ  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_MTL  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_IQM  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_GLTF OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_VOX  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_M3D  OFF CACHE BOOL "" FORCE)
+    # Sound
+    # set(SUPPORT_FILEFORMAT_FLAC ON CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_WAV  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_OGG  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_MP3  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_QOA  OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_XM   OFF CACHE BOOL "" FORCE)
+    set(SUPPORT_FILEFORMAT_MOD  OFF CACHE BOOL "" FORCE)
+
+    # Don't touch this
+    if(LINUX)
+        set(GLFW_BUILD_X11     ON CACHE BOOL "" FORCE)
+        set(GLFW_BUILD_WAYLAND ON CACHE BOOL "" FORCE)
+    endif()
+
     FetchContent_Declare(
         raylib
         URL https://github.com/raysan5/raylib/archive/refs/tags/${RAYLIB_VERSION}.tar.gz
         URL_HASH SHA256=df7a13129b1bec9e73a6962efff170beba310ee6eab8f94cd000b7316b4db5ee
-        FIND_PACKAGE_ARGS
     )
 
     FetchContent_MakeAvailable(raylib)
@@ -157,7 +207,7 @@ elseif ("${PLATFORM}" STREQUAL "Desktop")
             -Wshadow         # Warns if a local variable hides another variable
             -Wuninitialized  # Warns if you use a variable before setting a value
             -Wformat=2       # Warns about format string issues in functions like printf/TraceLog
-            -Werror          # Treat warning as errors
+            # -Werror          # Treat warning as errors
     )
 
     if (WIN32)
