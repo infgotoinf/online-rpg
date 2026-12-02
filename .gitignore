@@ -1,0 +1,21 @@
+# Build folder
+build
+
+# Cache
+.cache
+
+# Debugger
+.gdb_history
+
+# NixOS
+.direnv
+
+# Krita specific
+*autosave.kra
+*~
+
+# Blender specific
+*.blend1
+
+# Renoise specific
+*.time-report.txt
