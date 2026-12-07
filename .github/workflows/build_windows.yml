@@ -22,27 +22,42 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
 
     # WARNING: Project (internal) name could not be the same as repository name
     env:
       PROJECT_REPO_NAME: ${{ github.event.repository.name }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+      CCACHE_COMPRESS: 1
 
     steps:
     - name: Checkout this repo
-      uses: actions/checkout@master
+      uses: actions/checkout@v7
       with:
         path: ${{ env.PROJECT_REPO_NAME }}
 
     - name: Setup Environment
-      uses: msys2/setup-msys2@v2
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 ccache
+      shell: bash
+
+    - name: Restore ccache Cache
+      id: restore-ccache
+      uses: actions/cache/restore@v6
       with:
-        msystem: UCRT64
-        update: true
-        install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja make
+        path: ${{ env.CCACHE_DIR }}
+        key: windows-ccache
 
     - name: Build Product
       run: |
         cd ${{ env.PROJECT_REPO_NAME }}
-        make build PLATFORM=Desktop BUILD_TYPE=Release
-      shell: msys2 {0}
+        make build PLATFORM=Desktop BUILD_TYPE=Release OS_NAME=Windows
+      shell: bash
+
+    - name: Save ccache Cache
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ env.CCACHE_DIR }}
+        key: ${{ steps.restore-ccache.outputs.cache-primary-key }}

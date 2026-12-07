@@ -8,9 +8,22 @@ PROJECT_LANGUAGE ?= C
 # PROJECT_LANGUAGE ?= C++
 PLATFORM   ?= Desktop
 # PLATFORM   ?= Web
+ifeq ($(OS),Windows_NT)
+  OS_NAME ?= Windows
+  # EXE_RUNNER ?= wine
+else
+  UNAME_S := $(shell uname -s)
+  ifeq ($(UNAME_S),Linux)
+    OS_NAME ?= Linux
+  else ifeq ($(UNAME_S),Darwin)
+    OS_NAME ?= MacOS
+  else
+    OS_NAME ?= BSD
+  endif
+endif
 BUILD_TYPE ?= Debug
 # BUILD_TYPE ?= Release
-BUILD_DIR  ?= build/$(PLATFORM)/$(BUILD_TYPE)
+BUILD_DIR  ?= build/$(OS_NAME)/$(PLATFORM)/$(BUILD_TYPE)
 ASSETS_DIR ?= assets
 
 # --- Dependencies ---
@@ -26,8 +39,8 @@ RAYLIB_VERSION ?= 6.2
 RAYGUI_VERSION ?= 5.0
 
 # --- CMake variables ---
-# CMAKE_C_COMPILER_LAUNCHER   ?= ccache
-# CMAKE_CXX_COMPILER_LAUNCHER ?= ccache
+CMAKE_C_COMPILER_LAUNCHER   ?= ccache
+CMAKE_CXX_COMPILER_LAUNCHER ?= ccache
 CMAKE_C_STANDARD   ?= 23
 CMAKE_CXX_STANDARD ?= 23
 CMAKE_GENERATOR    ?= Ninja
@@ -45,9 +58,10 @@ all: help
 
 build:
 	$(CMAKE_COMMAND) -B $(BUILD_DIR) -DPROJECT_NAME=$(PROJECT_NAME) -DPROJECT_LANGUAGE=$(PROJECT_LANGUAGE) \
-		-DPLATFORM=$(PLATFORM) -DBUILD_TYPE=$(BUILD_TYPE) -DASSETS_DIR=$(ASSETS_DIR) \
+		-DPLATFORM=$(PLATFORM) -DOS_NAME=$(OS_NAME) -DBUILD_TYPE=$(BUILD_TYPE) -DASSETS_DIR=$(ASSETS_DIR) \
 		-DUSE_RAYLIB=$(USE_RAYLIB) -DUSE_RAYGUI=$(USE_RAYGUI) \
 		-DRAYLIB_VERSION=$(RAYLIB_VERSION) -DRAYGUI_VERSION=$(RAYGUI_VERSION) \
+		-DCMAKE_C_COMPILER_LAUNCHER=$(CMAKE_C_COMPILER_LAUNCHER) -DCMAKE_CXX_COMPILER_LAUNCHER=$(CMAKE_CXX_COMPILER_LAUNCHER) \
 		-DCMAKE_C_STANDARD=$(CMAKE_C_STANDARD) -DCMAKE_CXX_STANDARD=$(CMAKE_CXX_STANDARD) -G $(CMAKE_GENERATOR)
 	cmake --build $(BUILD_DIR)
 
@@ -55,8 +69,13 @@ ifeq ($(PLATFORM),Web)
 run: build
 	emrun $(BUILD_DIR)/$(PROJECT_NAME)/$(PROJECT_NAME).html
 else
+ifeq ($(OS_NAME),Windows)
+run: build
+	cd $(BUILD_DIR)/$(PROJECT_NAME) && $(EXE_RUNNER) $(PROJECT_NAME)
+else
 run: build
 	cd $(BUILD_DIR)/$(PROJECT_NAME) && ./$(PROJECT_NAME)
+endif
 
 ifeq ($(BUILD_TYPE),Debug)
 debrun: build
@@ -89,6 +108,14 @@ help:
 	@echo "  PLATFORM          The platform for which the project will be built"
 	@echo "                    Current value: $(PLATFORM)"
 	@echo "                    Possible values: Desktop, Web"
+	@echo ""
+	@echo "  OS_NAME           The OS for which the project will be built"
+	@echo "                    Current value: $(OS_NAME)"
+	@echo "                    Possible values: Windows, Linux, MacOS, BSD"
+	@echo ""
+	@echo "  EXE_RUNNER        Program to run Windows executable file. Usefull if you want to test Windows platform on UNIX system"
+	@echo "                    Current value: $(EXE_RUNNER)"
+	@echo "                    Example values: wine"
 	@echo ""
 	@echo "  BUILD_TYPE        Current value: $(BUILD_TYPE)"
 	@echo "                    Possible values: Debug, Release"
