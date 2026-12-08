@@ -15,6 +15,10 @@ int StartServer();
 
 void StopServer();
 
+int ConnectToServer(char* code);
+
+void DisconnectFromServer();
+
 
 
 // Defining global variables

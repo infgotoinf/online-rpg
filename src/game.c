@@ -34,6 +34,8 @@ static const char* network_error = "";
 //--------------------------------------------------------------------------------------------------
 static void GameLoad();
 static void GameUnload();
+static void DrawErrors();
+static void DrawWait();
 static void DrawLoginScreen();
 static void DrawMainMenu();
 static void DrawLobbyJoin();
@@ -113,21 +115,43 @@ static void GameUnload()
 //--------------------------------------------------------------------------------------------------
 void UpdateDrawFrame()
 {
-    switch (current_window) {
-    case LOGIN_SCREEN:
-        DrawLoginScreen();
-        break;
-    default:
-    case MAIN_MENU:
-        DrawMainMenu();
-        break;
-    case LOBBY_JOIN:
-        DrawLobbyJoin();
-        break;
-    case GAME:
-        DrawGame();
-        break;
-    }
+    BeginDrawing();
+        switch (current_window) {
+        case LOGIN_SCREEN:
+            DrawLoginScreen();
+            break;
+        default:
+        case MAIN_MENU:
+            DrawMainMenu();
+            break;
+        case LOBBY_JOIN:
+            DrawLobbyJoin();
+            break;
+        case GAME:
+            DrawGame();
+            break;
+        }
+        DrawErrors();
+    EndDrawing();
+}
+
+
+static void DrawErrors()
+{
+    if (strlen(network_setup_error))
+        DrawText(network_setup_error, 20, WINDOW_HEIGHT - 30, GUI_TEXT_SIZE, RED);
+    if (strlen(network_error))
+        DrawText(network_error, 20, WINDOW_HEIGHT - 30 - (GUI_TEXT_SIZE + GUI_TEXT_MARGIN), GUI_TEXT_SIZE, RED);
+}
+
+
+static void DrawWait()
+{
+    DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, (Color){0,0,55,200});
+    DrawText("Wait...", (WINDOW_WIDTH - MeasureText("Wait...", GUI_TEXT_SIZE)) * 0.5f
+                      , WINDOW_HEIGHT * 0.5f, GUI_TEXT_SIZE * 2, BLUE);
+    EndDrawing(); // Ugly hack to update screen so the text draws while it "genereting connection code"
+                  // With this thing it should be drawn last, that makes it very ugly and bad, but does the job
 }
 
 
@@ -139,134 +163,121 @@ static void DrawLoginScreen()
 
 static void DrawMainMenu()
 {
-    BeginDrawing();
+    ClearBackground(DARKGRAY);
 
-        ClearBackground(DARKGRAY);
+    const Vector2 logo_pos = { (float)(WINDOW_WIDTH - logo.width) * 0.5f, 100 };
+    DrawTexture(logo, (int)logo_pos.x, (int)logo_pos.y, WHITE);
 
-        const Vector2 logo_pos = { (float)(WINDOW_WIDTH - logo.width) * 0.5f, 100 };
-        DrawTexture(logo, (int)logo_pos.x, (int)logo_pos.y, WHITE);
+    static const int BUTTON_WIDTH = 300;
+    const float button_x_pose = (float)logo_pos.x + (float)(logo.width - BUTTON_WIDTH) * 0.5f;
+    const float button_y_pose = logo_pos.y + (float)logo.height + 150.f;
 
-        static const int BUTTON_WIDTH = 300;
-        const float button_x_pose = (float)logo_pos.x + (float)(logo.width - BUTTON_WIDTH) * 0.5f;
-        const float button_y_pose = logo_pos.y + (float)logo.height + 150.f;
+    if (GuiButton((Rectangle){ button_x_pose
+                             , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 4
+                             , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                 , "Log Out"))
+    {
+        current_window = LOGIN_SCREEN;
+    }
+    if (GuiButton((Rectangle){ button_x_pose
+                             , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 5
+                             , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                 , "Quit to Desktop"))
+    {
+        window_should_close = true;
+    }
 
-        if (strlen(network_setup_error))
-            DrawText(network_setup_error, 20, WINDOW_HEIGHT - 30, GUI_TEXT_SIZE, RED);
-        if (strlen(network_error))
-            DrawText(network_error, 20, WINDOW_HEIGHT - 30 - (GUI_TEXT_SIZE + GUI_TEXT_MARGIN), GUI_TEXT_SIZE, RED);
-
-        if (GuiButton((Rectangle){ button_x_pose
-                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 4
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Log Out"))
+    if (strlen(network_setup_error))
+        GuiSetState(STATE_DISABLED);
+    if (GuiButton((Rectangle){ button_x_pose
+                             , button_y_pose
+                             , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                 , "Join Lobby"))
+    {
+        current_window = LOBBY_JOIN;
+    }
+    if (strlen(network_setup_error))
+        GuiSetState(STATE_NORMAL);
+    if (GuiButton((Rectangle){ button_x_pose
+                             , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
+                             , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                 , "Create Lobby"))
+    {
+        DrawWait();
+        if (strlen(network_error = GenConnectionCode()) < 7)
         {
-            current_window = LOGIN_SCREEN;
+            current_window = GAME;
+            StartServer();
         }
-        if (GuiButton((Rectangle){ button_x_pose
-                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 5
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Quit to Desktop"))
-        {
-            window_should_close = true;
-        }
-
-        if (strlen(network_setup_error))
-            GuiSetState(STATE_DISABLED);
-        if (GuiButton((Rectangle){ button_x_pose
-                                 , button_y_pose
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Join Lobby"))
-        {
-            current_window = LOBBY_JOIN;
-        }
-        if (strlen(network_setup_error))
-            GuiSetState(STATE_NORMAL);
-        if (GuiButton((Rectangle){ button_x_pose
-                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Create Lobby"))
-        {
-            DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, (Color){0,0,55,200});
-            DrawText("Wait...", (WINDOW_WIDTH - MeasureText("Wait...", GUI_TEXT_SIZE)) * 0.5f
-                              , WINDOW_HEIGHT * 0.5f, GUI_TEXT_SIZE * 2, BLUE);
-            EndDrawing(); // Ugly hack to update screen so the text draws while it "genereting connection code"
-                          // With this thing it should be drawn last, that makes it very ugly and bad, but does the job
-            if (strlen(network_error = GenConnectionCode()) < 7)
-            {
-                current_window = GAME;
-                StartServer();
-            }
-        }
-
-    EndDrawing();
+    }
 }
 
 
 static void DrawLobbyJoin()
 {
-    BeginDrawing();
+    ClearBackground(DARKBROWN);
 
-        ClearBackground(DARKBROWN);
+    // DrawRectangle(, int posY, int width, int height, Color color)
+    static bool text_box_edit_mode = false;
+    static char input_buffer[32];
+    static const float TEXTBOX_SIZE_X = GUI_TEXT_SIZE * 16;
+    static const float TEXTBOX_SIZE_Y = GUI_TEXT_SIZE + GUI_TEXT_MARGIN;
+    static const float TEXTBOX_POS_X = (WINDOW_WIDTH - TEXTBOX_SIZE_X) * 0.5f;
+    static const float TEXTBOX_POS_Y = (WINDOW_HEIGHT - TEXTBOX_SIZE_Y) * 0.5f;
+    static const float BOX_SIZE = 200.0f;
+    DrawRectangle(WINDOW_WIDTH * 0.5f - BOX_SIZE * 2, WINDOW_HEIGHT * 0.5f - BOX_SIZE
+                 , BOX_SIZE * 4, BOX_SIZE * 2
+                 , (Color){0,0,0,100});
 
-        // DrawRectangle(, int posY, int width, int height, Color color)
-        static bool text_box_edit_mode = false;
-        static char input_buffer[32];
-        static const float TEXTBOX_SIZE_X = GUI_TEXT_SIZE * 16;
-        static const float TEXTBOX_SIZE_Y = GUI_TEXT_SIZE + GUI_TEXT_MARGIN;
-        static const float TEXTBOX_POS_X = (WINDOW_WIDTH - TEXTBOX_SIZE_X) * 0.5f;
-        static const float TEXTBOX_POS_Y = (WINDOW_HEIGHT - TEXTBOX_SIZE_Y) * 0.5f;
-        static const float BOX_SIZE = 200.0f;
-        DrawRectangle(WINDOW_WIDTH * 0.5f - BOX_SIZE * 2, WINDOW_HEIGHT * 0.5f - BOX_SIZE
-                     , BOX_SIZE * 4, BOX_SIZE * 2
-                     , (Color){0,0,0,100});
+    DrawText("Room code:", TEXTBOX_POS_X
+                         , TEXTBOX_POS_Y - GUI_TEXT_SIZE - GUI_TEXT_MARGIN, GUI_TEXT_SIZE, WHITE);
 
-        DrawText("Room code:", TEXTBOX_POS_X
-                             , TEXTBOX_POS_Y - GUI_TEXT_SIZE - GUI_TEXT_MARGIN, GUI_TEXT_SIZE, WHITE);
+    if (GuiButton((Rectangle){ TEXTBOX_POS_X - (GUI_TEXT_SIZE * 6) - GUI_TEXT_MARGIN
+                             , TEXTBOX_POS_Y
+                             , GUI_TEXT_SIZE * 6, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                 , "Paste"))
+    {
+        const char* clipboard_text = GetClipboardText();
+        if (clipboard_text != NULL && strlen(clipboard_text) < 32)
+            TextCopy(input_buffer, clipboard_text);
+    }
 
-        if (GuiButton((Rectangle){ TEXTBOX_POS_X - (GUI_TEXT_SIZE * 6) - GUI_TEXT_MARGIN
-                                 , TEXTBOX_POS_Y
-                                 , GUI_TEXT_SIZE * 6, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Paste"))
-        {
-            const char* clipboard_text = GetClipboardText();
-            if (clipboard_text != NULL && TextLength(clipboard_text) < 32) TextCopy(input_buffer, clipboard_text);
+    static const Rectangle TEXTBOX_RECT = { TEXTBOX_POS_X, TEXTBOX_POS_Y, TEXTBOX_SIZE_X, TEXTBOX_SIZE_Y };
+    DrawRectangleRec(TEXTBOX_RECT, LIGHTGRAY);
+
+    if (GuiTextBox(TEXTBOX_RECT, input_buffer, 32, text_box_edit_mode)) text_box_edit_mode = !text_box_edit_mode;
+
+    if (GuiButton((Rectangle){ TEXTBOX_POS_X
+                             , TEXTBOX_POS_Y + TEXTBOX_SIZE_Y + GUI_TEXT_MARGIN
+                             , TEXTBOX_SIZE_X, TEXTBOX_SIZE_Y }
+                 , "Join"))
+    {
+        DrawWait();
+        int status;
+        if ((status = ConnectToServer(input_buffer)) != 0)
+            network_error = NetworkErrorInfo(status);
+        else {
+            network_error = "";
+            current_window = GAME;
+            server_code = input_buffer;
         }
-
-        static const Rectangle TEXTBOX_RECT = { TEXTBOX_POS_X, TEXTBOX_POS_Y, TEXTBOX_SIZE_X, TEXTBOX_SIZE_Y };
-        DrawRectangleRec(TEXTBOX_RECT, LIGHTGRAY);
-
-        if (GuiTextBox(TEXTBOX_RECT, input_buffer, 32, text_box_edit_mode)) text_box_edit_mode = !text_box_edit_mode;
-
-        if (GuiButton((Rectangle){ TEXTBOX_POS_X
-                                 , TEXTBOX_POS_Y + TEXTBOX_SIZE_Y + GUI_TEXT_MARGIN
-                                 , TEXTBOX_SIZE_X, TEXTBOX_SIZE_Y }
-                     , "Join"))
-        {
-            const char* clipboard_text = GetClipboardText();
-            if (clipboard_text != NULL && TextLength(clipboard_text) < 32) TextCopy(input_buffer, clipboard_text);
-        }
-
-    EndDrawing();
+    }
 }
 
 
 static void DrawGame()
 {
-    BeginDrawing();
+    ClearBackground(DARKGREEN);
 
-        ClearBackground(DARKGREEN);
-
-        static const float TEXT_X_POS = WINDOW_WIDTH - TEXT_SIZE * 20;
-        static const float TEXT_Y_POS = 20;
-        static const float BUTTON_WIDTH = 200;
-        DrawText(TextFormat("Room code: %s", server_code), TEXT_X_POS, TEXT_Y_POS, GUI_TEXT_SIZE, WHITE);
-        if (GuiButton((Rectangle){ TEXT_X_POS
-                                 , TEXT_Y_POS + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Copy to Clipboard"))
-        {
-            SetClipboardText(server_code);
-        }
-
-    EndDrawing();
+    static const float TEXT_X_POS = WINDOW_WIDTH - TEXT_SIZE * 20;
+    static const float TEXT_Y_POS = 20;
+    static const float BUTTON_WIDTH = 200;
+    DrawText(TextFormat("Room code: %s", server_code), TEXT_X_POS, TEXT_Y_POS, GUI_TEXT_SIZE, WHITE);
+    if (GuiButton((Rectangle){ TEXT_X_POS
+                             , TEXT_Y_POS + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
+                             , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                 , "Copy to Clipboard"))
+    {
+        SetClipboardText(server_code);
+    }
 }
