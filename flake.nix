@@ -36,7 +36,7 @@
             cmake
             gnumake
             ninja
-            # ccache
+            ccache
 
             # For raygui package
             pkg-config
@@ -49,7 +49,7 @@
             pkg-config
             pkgconf
 
-            # clang-tools # For LSP
+            clang-tools # For LSP
             gdb-dashboard # For debug
           ];
 

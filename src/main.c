@@ -9,6 +9,10 @@
 
 
 
+bool window_should_close = false;
+
+
+
 //--------------------------------------------------------------------------------------------------
 // Main function
 //--------------------------------------------------------------------------------------------------
@@ -24,12 +28,13 @@ int main ()
 #else
     SetTargetFPS(FPS);
 
-    while (!WindowShouldClose()) // Detect window close button
+    while (!WindowShouldClose() && !window_should_close) // Detect window close button
     {
         UpdateDrawFrame();
     }
 #endif
 
     GameClose();
+
     return 0;
 }

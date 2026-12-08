@@ -14,15 +14,9 @@
 
 
 
-// Defining enums
+// Defining global variables
 //--------------------------------------------------------------------------------------------------
-typedef enum
-{
-    LOGIN_SCREEN,
-    MAIN_MENU,
-    GAME,
-    PAUSE,
-} WindowCodes;
+extern bool window_should_close;
 
 
 

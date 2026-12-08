@@ -7,9 +7,23 @@
 
 
 
+// Defining enums
+//--------------------------------------------------------------------------------------------------
+typedef enum
+{
+    LOGIN_SCREEN,
+    MAIN_MENU,
+    LOBBY_JOIN,
+    GAME,
+    PAUSE,
+} WindowCode;
+
+
+
 // Defining global variables
 //--------------------------------------------------------------------------------------------------
 static Texture logo;
+static WindowCode current_window = LOGIN_SCREEN;
 
 
 
@@ -17,6 +31,11 @@ static Texture logo;
 //--------------------------------------------------------------------------------------------------
 static void GameLoad();
 static void GameUnload();
+static void DrawLoginScreen();
+static void DrawMainMenu();
+static void DrawLobbyJoin();
+static void DrawGame();
+static void DrawPause();
 
 
 
@@ -83,7 +102,35 @@ static void GameUnload()
 //--------------------------------------------------------------------------------------------------
 void UpdateDrawFrame()
 {
-    // Drawing
+    switch (current_window) {
+    case LOGIN_SCREEN:
+        DrawLoginScreen();
+        break;
+    default:
+    case MAIN_MENU:
+        DrawMainMenu();
+        break;
+    case LOBBY_JOIN:
+        DrawLobbyJoin();
+        break;
+    case GAME:
+        DrawGame();
+        break;
+    case PAUSE:
+        DrawPause();
+        break;
+    }
+}
+
+
+static void DrawLoginScreen()
+{
+    current_window = MAIN_MENU;
+}
+
+
+static void DrawMainMenu()
+{
     BeginDrawing();
 
         ClearBackground(DARKGRAY);
@@ -91,21 +138,64 @@ void UpdateDrawFrame()
         const Vector2 logo_pos = { (float)(WINDOW_WIDTH - logo.width) * 0.5f, 100 };
         DrawTexture(logo, (int)logo_pos.x, (int)logo_pos.y, WHITE);
 
-        // Draw raygui button
-        static bool show_text = false;
-        static const int BUTTON_WIDTH = 200;
-        if (GuiButton((Rectangle){ (float)logo_pos.x + (float)(logo.width - BUTTON_WIDTH) * 0.5f
-                                 , logo_pos.y + (float)logo.height + 100.f
+        static const int BUTTON_WIDTH = 300;
+        const float button_x_pose = (float)logo_pos.x + (float)(logo.width - BUTTON_WIDTH) * 0.5f;
+        const float button_y_pose = logo_pos.y + (float)logo.height + 150.f;
+        if (GuiButton((Rectangle){ button_x_pose
+                                 , button_y_pose
                                  , BUTTON_WIDTH
-                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Play"))
+                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Join Lobby"))
         {
-            show_text = !show_text;
+            current_window = LOBBY_JOIN;
         }
-
-        if (show_text)
+        if (GuiButton((Rectangle){ button_x_pose
+                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
+                                 , BUTTON_WIDTH
+                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Create Lobby"))
         {
-            DrawText("Hello, World!", 200, WINDOW_HEIGHT - 200, GUI_TEXT_SIZE, WHITE);
+            current_window = GAME;
+        }
+        if (GuiButton((Rectangle){ button_x_pose
+                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 4
+                                 , BUTTON_WIDTH
+                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Log Out"))
+        {
+            current_window = LOGIN_SCREEN;
+        }
+        if (GuiButton((Rectangle){ button_x_pose
+                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 5
+                                 , BUTTON_WIDTH
+                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Quit to Desktop"))
+        {
+            window_should_close = true;
         }
 
     EndDrawing();
+}
+
+
+static void DrawLobbyJoin()
+{
+    BeginDrawing();
+
+        ClearBackground(GOLD);
+
+    EndDrawing();
+}
+
+
+static void DrawGame()
+{
+    BeginDrawing();
+
+        ClearBackground(DARKGREEN);
+        DrawText("Hello...", 100, 100, GUI_TEXT_SIZE, WHITE);
+
+    EndDrawing();
+}
+
+
+static void DrawPause()
+{
+    current_window = GAME;
 }
