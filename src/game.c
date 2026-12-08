@@ -4,13 +4,14 @@
 #include "raygui.h"
 
 #include "include/global_vars.h"
+#include "include/network.h"
+#include <string.h>
 
 
 
 // Defining enums
 //--------------------------------------------------------------------------------------------------
-typedef enum
-{
+typedef enum {
     LOGIN_SCREEN,
     MAIN_MENU,
     LOBBY_JOIN,
@@ -24,6 +25,7 @@ typedef enum
 //--------------------------------------------------------------------------------------------------
 static Texture logo;
 static WindowCode current_window = LOGIN_SCREEN;
+static const char* network_setup_error;
 
 
 
@@ -46,6 +48,8 @@ static void DrawPause();
 //--------------------------------------------------------------------------------------------------
 void GameSetup()
 {
+    network_setup_error = NetworkSetup();
+
     // Configuration and initialisation
     //----------------------------------------------------------------------------------------------
     // Set window config flags
@@ -91,6 +95,8 @@ static void GameLoad()
 
 static void GameUnload()
 {
+    NetworkClose();
+
     // Cleanup
     //----------------------------------------------------------------------------------------------
     // Unload textures
@@ -141,34 +147,42 @@ static void DrawMainMenu()
         static const int BUTTON_WIDTH = 300;
         const float button_x_pose = (float)logo_pos.x + (float)(logo.width - BUTTON_WIDTH) * 0.5f;
         const float button_y_pose = logo_pos.y + (float)logo.height + 150.f;
+
+        if (strlen(network_setup_error))
+            GuiSetState(STATE_DISABLED);
         if (GuiButton((Rectangle){ button_x_pose
                                  , button_y_pose
-                                 , BUTTON_WIDTH
-                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Join Lobby"))
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Join Lobby"))
         {
             current_window = LOBBY_JOIN;
         }
+        if (strlen(network_setup_error))
+            GuiSetState(STATE_NORMAL);
         if (GuiButton((Rectangle){ button_x_pose
                                  , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
-                                 , BUTTON_WIDTH
-                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Create Lobby"))
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Create Lobby"))
         {
             current_window = GAME;
         }
         if (GuiButton((Rectangle){ button_x_pose
                                  , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 4
-                                 , BUTTON_WIDTH
-                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Log Out"))
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Log Out"))
         {
             current_window = LOGIN_SCREEN;
         }
         if (GuiButton((Rectangle){ button_x_pose
                                  , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 5
-                                 , BUTTON_WIDTH
-                                 , GUI_TEXT_SIZE + GUI_TEXT_MARGIN }, "Quit to Desktop"))
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Quit to Desktop"))
         {
             window_should_close = true;
         }
+
+        if (strlen(network_setup_error))
+            DrawText(network_setup_error, 20, WINDOW_HEIGHT - 30, GUI_TEXT_SIZE, RED);
 
     EndDrawing();
 }
@@ -178,7 +192,7 @@ static void DrawLobbyJoin()
 {
     BeginDrawing();
 
-        ClearBackground(GOLD);
+        ClearBackground(DARKPURPLE);
 
     EndDrawing();
 }
