@@ -71,6 +71,7 @@ void GameSetup()
 
     // Set text size for raygui elements
     GuiSetStyle(DEFAULT, TEXT_SIZE, GUI_TEXT_SIZE);
+    GuiSetStyle(DEFAULT, TEXT_SIZE, GUI_TEXT_SIZE);
 
     GameLoad();
 }
@@ -205,7 +206,45 @@ static void DrawLobbyJoin()
 {
     BeginDrawing();
 
-        ClearBackground(DARKPURPLE);
+        ClearBackground(DARKBROWN);
+
+        // DrawRectangle(, int posY, int width, int height, Color color)
+        static bool text_box_edit_mode = false;
+        static char input_buffer[32];
+        static const float TEXTBOX_SIZE_X = GUI_TEXT_SIZE * 16;
+        static const float TEXTBOX_SIZE_Y = GUI_TEXT_SIZE + GUI_TEXT_MARGIN;
+        static const float TEXTBOX_POS_X = (WINDOW_WIDTH - TEXTBOX_SIZE_X) * 0.5f;
+        static const float TEXTBOX_POS_Y = (WINDOW_HEIGHT - TEXTBOX_SIZE_Y) * 0.5f;
+        static const float BOX_SIZE = 200.0f;
+        DrawRectangle(WINDOW_WIDTH * 0.5f - BOX_SIZE * 2, WINDOW_HEIGHT * 0.5f - BOX_SIZE
+                     , BOX_SIZE * 4, BOX_SIZE * 2
+                     , (Color){0,0,0,100});
+
+        DrawText("Room code:", TEXTBOX_POS_X
+                             , TEXTBOX_POS_Y - GUI_TEXT_SIZE - GUI_TEXT_MARGIN, GUI_TEXT_SIZE, WHITE);
+
+        if (GuiButton((Rectangle){ TEXTBOX_POS_X - (GUI_TEXT_SIZE * 6) - GUI_TEXT_MARGIN
+                                 , TEXTBOX_POS_Y
+                                 , GUI_TEXT_SIZE * 6, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Paste"))
+        {
+            const char* clipboard_text = GetClipboardText();
+            if (clipboard_text != NULL && TextLength(clipboard_text) < 32) TextCopy(input_buffer, clipboard_text);
+        }
+
+        static const Rectangle TEXTBOX_RECT = { TEXTBOX_POS_X, TEXTBOX_POS_Y, TEXTBOX_SIZE_X, TEXTBOX_SIZE_Y };
+        DrawRectangleRec(TEXTBOX_RECT, LIGHTGRAY);
+
+        if (GuiTextBox(TEXTBOX_RECT, input_buffer, 32, text_box_edit_mode)) text_box_edit_mode = !text_box_edit_mode;
+
+        if (GuiButton((Rectangle){ TEXTBOX_POS_X
+                                 , TEXTBOX_POS_Y + TEXTBOX_SIZE_Y + GUI_TEXT_MARGIN
+                                 , TEXTBOX_SIZE_X, TEXTBOX_SIZE_Y }
+                     , "Join"))
+        {
+            const char* clipboard_text = GetClipboardText();
+            if (clipboard_text != NULL && TextLength(clipboard_text) < 32) TextCopy(input_buffer, clipboard_text);
+        }
 
     EndDrawing();
 }

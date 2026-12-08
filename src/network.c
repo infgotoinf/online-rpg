@@ -38,6 +38,12 @@ static int socket_udp;
 static CURL *curl;
 static int clients_tcp[LISTEN_BACKLOG];
 static int clients_udp[LISTEN_BACKLOG];
+static const char* urls[] = {
+    "https://api64.ipify.org",
+    "https://ipecho.net/plain",
+    "https://checkip.amazonaws.com"
+};
+static const int url_number = sizeof(urls) / sizeof(char*);
 
 
 
@@ -69,10 +75,10 @@ int NetworkSetup()
     if (curl == NULL)
         return NET_ERR_CURL_EASY_INIT;
 
-    curl_easy_setopt(curl, CURLOPT_URL, "https://api64.ipify.org");
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteIpData);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
+    curl_easy_setopt(curl, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
 
     return 0;
 }
@@ -148,6 +154,7 @@ const char* NetworkErrorInfo(int error_code)
 static size_t WriteIpData(char *buffer, size_t size, size_t nmemb, void *userp)
 {
     server_code = ServerIpToCode(buffer);
+    // server_code = CodeToServerIp(ServerIpToCode(buffer));
     return size * nmemb;
 }
 
@@ -167,6 +174,15 @@ static char* CodeToServerIp(char code[])
 const char* GenConnectionCode()
 {
     CURLcode result = curl_easy_perform(curl);
+    for (int i = 0; i < url_number; ++i)
+    {
+        curl_easy_setopt(curl, CURLOPT_URL, urls[i]);
+        result = curl_easy_perform(curl);
+
+        if (result == CURLE_OK)
+            break;
+    }
+
     if (result != CURLE_OK)
         return TextFormat("Curl request failed: %s\n", curl_easy_strerror(result));
 
