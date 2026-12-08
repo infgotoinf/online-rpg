@@ -1,11 +1,12 @@
 #include "include/game.h"
 
+#include <string.h>
+
 #include "raylib.h"
 #include "raygui.h"
 
 #include "include/global_vars.h"
 #include "include/network.h"
-#include <string.h>
 
 
 
@@ -16,7 +17,6 @@ typedef enum {
     MAIN_MENU,
     LOBBY_JOIN,
     GAME,
-    PAUSE,
 } WindowCode;
 
 
@@ -25,7 +25,8 @@ typedef enum {
 //--------------------------------------------------------------------------------------------------
 static Texture logo;
 static WindowCode current_window = LOGIN_SCREEN;
-static const char* network_setup_error;
+static const char* network_setup_error = "";
+static const char* network_error = "";
 
 
 
@@ -37,7 +38,6 @@ static void DrawLoginScreen();
 static void DrawMainMenu();
 static void DrawLobbyJoin();
 static void DrawGame();
-static void DrawPause();
 
 
 
@@ -48,7 +48,9 @@ static void DrawPause();
 //--------------------------------------------------------------------------------------------------
 void GameSetup()
 {
-    network_setup_error = NetworkSetup();
+    TraceLog(LOG_INFO, "GameSetup: setting up the game");
+
+    network_setup_error = NetworkErrorInfo(NetworkSetup());
 
     // Configuration and initialisation
     //----------------------------------------------------------------------------------------------
@@ -76,6 +78,10 @@ void GameSetup()
 
 void GameClose()
 {
+    TraceLog(LOG_INFO, "GameClose: closing the game");
+
+    NetworkClose();
+
     GameUnload();
     // Destroy the window and cleanup the OpenGL context
     CloseWindow();
@@ -95,8 +101,6 @@ static void GameLoad()
 
 static void GameUnload()
 {
-    NetworkClose();
-
     // Cleanup
     //----------------------------------------------------------------------------------------------
     // Unload textures
@@ -122,9 +126,6 @@ void UpdateDrawFrame()
     case GAME:
         DrawGame();
         break;
-    case PAUSE:
-        DrawPause();
-        break;
     }
 }
 
@@ -149,23 +150,10 @@ static void DrawMainMenu()
         const float button_y_pose = logo_pos.y + (float)logo.height + 150.f;
 
         if (strlen(network_setup_error))
-            GuiSetState(STATE_DISABLED);
-        if (GuiButton((Rectangle){ button_x_pose
-                                 , button_y_pose
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Join Lobby"))
-        {
-            current_window = LOBBY_JOIN;
-        }
-        if (strlen(network_setup_error))
-            GuiSetState(STATE_NORMAL);
-        if (GuiButton((Rectangle){ button_x_pose
-                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
-                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
-                     , "Create Lobby"))
-        {
-            current_window = GAME;
-        }
+            DrawText(network_setup_error, 20, WINDOW_HEIGHT - 30, GUI_TEXT_SIZE, RED);
+        if (strlen(network_error))
+            DrawText(network_error, 20, WINDOW_HEIGHT - 30 - (GUI_TEXT_SIZE + GUI_TEXT_MARGIN), GUI_TEXT_SIZE, RED);
+
         if (GuiButton((Rectangle){ button_x_pose
                                  , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2) * 4
                                  , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
@@ -182,7 +170,32 @@ static void DrawMainMenu()
         }
 
         if (strlen(network_setup_error))
-            DrawText(network_setup_error, 20, WINDOW_HEIGHT - 30, GUI_TEXT_SIZE, RED);
+            GuiSetState(STATE_DISABLED);
+        if (GuiButton((Rectangle){ button_x_pose
+                                 , button_y_pose
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Join Lobby"))
+        {
+            current_window = LOBBY_JOIN;
+        }
+        if (strlen(network_setup_error))
+            GuiSetState(STATE_NORMAL);
+        if (GuiButton((Rectangle){ button_x_pose
+                                 , button_y_pose + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Create Lobby"))
+        {
+            DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, (Color){0,0,55,200});
+            DrawText("Wait...", (WINDOW_WIDTH - MeasureText("Wait...", GUI_TEXT_SIZE)) * 0.5f
+                              , WINDOW_HEIGHT * 0.5f, GUI_TEXT_SIZE * 2, BLUE);
+            EndDrawing(); // Ugly hack to update screen so the text draws while it "genereting connection code"
+                          // With this thing it should be drawn last, that makes it very ugly and bad, but does the job
+            if (strlen(network_error = GenConnectionCode()) < 7)
+            {
+                current_window = GAME;
+                StartServer();
+            }
+        }
 
     EndDrawing();
 }
@@ -203,13 +216,18 @@ static void DrawGame()
     BeginDrawing();
 
         ClearBackground(DARKGREEN);
-        DrawText("Hello...", 100, 100, GUI_TEXT_SIZE, WHITE);
+
+        static const float TEXT_X_POS = WINDOW_WIDTH - TEXT_SIZE * 20;
+        static const float TEXT_Y_POS = 20;
+        static const float BUTTON_WIDTH = 200;
+        DrawText(TextFormat("Room code: %s", server_code), TEXT_X_POS, TEXT_Y_POS, GUI_TEXT_SIZE, WHITE);
+        if (GuiButton((Rectangle){ TEXT_X_POS
+                                 , TEXT_Y_POS + (GUI_TEXT_SIZE + GUI_TEXT_MARGIN * 2)
+                                 , BUTTON_WIDTH, GUI_TEXT_SIZE + GUI_TEXT_MARGIN }
+                     , "Copy to Clipboard"))
+        {
+            SetClipboardText(server_code);
+        }
 
     EndDrawing();
-}
-
-
-static void DrawPause()
-{
-    current_window = GAME;
 }

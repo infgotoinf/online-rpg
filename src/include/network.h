@@ -3,23 +3,23 @@
 
 
 
-const char* NetworkSetup();
+int NetworkSetup();
 
 void NetworkClose();
 
+const char* NetworkErrorInfo(int error_code);
 
+const char* GenConnectionCode();
 
-// Defining constants
-//--------------------------------------------------------------------------------------------------
-#define TCP_PORT "2006"
-#define UDP_PORT "2007"
+int StartServer();
+
+void StopServer();
 
 
 
 // Defining global variables
 //--------------------------------------------------------------------------------------------------
-extern int socket_tcp;
-extern int socket_udp;
+extern const char* server_code;
 
 
 

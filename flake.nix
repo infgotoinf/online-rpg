@@ -17,9 +17,11 @@
       {
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
+            curl
+            curl.devdoc
             libGLU
             raylib # For LSP
-            raygui
+            raygui # For LSP
 
             # X11 dependencies
             libX11
@@ -29,6 +31,13 @@
             libXinerama
             libXrandr
 
+            # Wayland dependencies
+            wayland-scanner
+            gtk3
+            libxkbcommon
+            pkg-config
+            pkgconf
+
             # Web support (uncomment to enable)
             emscripten
 
@@ -37,17 +46,6 @@
             gnumake
             ninja
             ccache
-
-            # For raygui package
-            pkg-config
-            pkgconf
-
-            # Wayland dependencies
-            wayland-scanner
-            gtk3
-            libxkbcommon
-            pkg-config
-            pkgconf
 
             clang-tools # For LSP
             gdb-dashboard # For debug
