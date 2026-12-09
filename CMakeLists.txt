@@ -166,6 +166,7 @@ endif()
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
         curl
+        sqlite3
 )
 
 

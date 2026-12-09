@@ -3,11 +3,13 @@
 
 
 
-void GameSetup();
+void GameSetup(void);
 
-void GameClose();
+void GameClose(void);
 
-void UpdateDrawFrame();
+void UpdateDrawFrame(void);
+
+const char* ErrorInfo(int error_code);
 
 
 

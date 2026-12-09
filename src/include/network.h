@@ -7,8 +7,6 @@ int NetworkSetup();
 
 void NetworkClose();
 
-const char* NetworkErrorInfo(int error_code);
-
 const char* GenConnectionCode();
 
 int StartServer();

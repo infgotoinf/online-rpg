@@ -2,7 +2,7 @@
     #include <emscripten/emscripten.h>
 #endif
 
-#include "raylib.h"
+#include <raylib.h>
 
 #include "include/global_vars.h"
 #include "include/game.h"

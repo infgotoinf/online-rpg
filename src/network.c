@@ -5,9 +5,13 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netdb.h>
-#include <curl/curl.h>
 
-#include "raylib.h"
+#include <curl/curl.h>
+#include <raylib.h>
+
+#include "include/global_vars.h"
+#include "include/db.h"
+
 
 
 // Defining constants
@@ -15,18 +19,6 @@
 #define TCP_PORT "2006"
 #define UDP_PORT "2007"
 #define LISTEN_BACKLOG 10
-
-
-
-// Defining enums
-//--------------------------------------------------------------------------------------------------
-typedef enum {
-    NET_ERR_GETADDRINFO = -1,
-    NET_ERR_BIND = -2,
-    NET_ERR_LISTEN = -3,
-    NET_ERR_CURL_EASY_INIT = -4,
-    NET_ERR_CONNECT = -5,
-} NetErrorCode;
 
 
 
@@ -90,25 +82,6 @@ void NetworkClose()
 }
 
 
-const char* NetworkErrorInfo(int error_code)
-{
-    switch (error_code) {
-    case NET_ERR_GETADDRINFO:
-        return "Error in getaddrinfo\n";
-    case NET_ERR_BIND:
-        return "Error in bind\n";
-    case NET_ERR_LISTEN:
-        return "Error in listen\n";
-    case NET_ERR_CURL_EASY_INIT:
-        return "Error in curl_easy_init\n";
-    case NET_ERR_CONNECT:
-        return "Error in connect\n";
-    default:
-        return "";
-    }
-}
-
-
 // Server code
 //--------------------------------------------------------------------------------------------------
 static size_t WriteIpData(char *buffer, size_t size, size_t nmemb, void *userp)
@@ -121,18 +94,20 @@ static size_t WriteIpData(char *buffer, size_t size, size_t nmemb, void *userp)
 
 static char* ServerIpToCode(const char* ip)
 {
-    char*code=MemAlloc(sizeof ip);TextCopy(code,ip);for(size_t i=0,c=1L;i<TextLength(code)-1L;c+=++i){code[i]=(char)((size_t)code[i]+c);}return code;
+    char*code=MemAlloc(sizeof(ip));TextCopy(code,ip);for(size_t i=0,c=1L;i<strlen(code)-1L;c+=++i){code[i]=(char)((size_t)code[i]+c);}return code;
 }
 
 
 static char* CodeToServerIp(const char* code)
 {
-    char*ip=MemAlloc(sizeof ip);TextCopy(ip,code);for(size_t i=0,c=1L;i<TextLength(ip)-1L;c+=++i){ip[i]=(char)((size_t)ip[i]-c);}return ip;
+    char*ip=MemAlloc(sizeof(ip));TextCopy(ip,code);for(size_t i=0,c=1L;i<strlen(ip)-1L;c+=++i){ip[i]=(char)((size_t)ip[i]-c);}return ip;
 }
 
 
 const char* GenConnectionCode()
 {
+    TraceLog(LOG_INFO, "GenConnectionCode: generating connection code");
+
     CURLcode result = curl_easy_perform(curl);
     for (int i = 0; i < url_number; ++i)
     {
@@ -146,12 +121,20 @@ const char* GenConnectionCode()
     if (result != CURLE_OK)
         return TextFormat("Curl request failed: %s\n", curl_easy_strerror(result));
 
+    TraceLog(LOG_INFO, "GenConnectionCode: generated code is - %s", server_code);
+
     return "";
 }
 
 
 int StartServer()
 {
+    TraceLog(LOG_INFO, "StartServer: starting server");
+
+    int status;
+    if ((status = DbSetup()) != 0)
+        return status;
+
     socket_tcp = BindSocket(TCP_PORT, SOCK_STREAM);
     if (socket_tcp < 0)
         return socket_tcp;
@@ -172,6 +155,8 @@ int StartServer()
 
 static int BindSocket(const char* port, int socktype)
 {
+    TraceLog(LOG_INFO, "BindSocket: binding socket");
+
     struct addrinfo hints, *addrs;
 
     memset(&hints, 0, sizeof hints);
@@ -209,6 +194,10 @@ static int BindSocket(const char* port, int socktype)
 
 void StopServer()
 {
+    TraceLog(LOG_INFO, "StopServer: stoping server");
+
+    DbClose();
+
     close(socket_tcp);
     close(socket_udp);
 
@@ -224,6 +213,8 @@ void StopServer()
 //--------------------------------------------------------------------------------------------------
 int ConnectToServer(char* code)
 {
+    TraceLog(LOG_INFO, "ConnectToServer: connecting to server with code - %s", code);
+
     const char* ip = CodeToServerIp(code);
     struct addrinfo *res = NULL;
 
@@ -246,6 +237,8 @@ int ConnectToServer(char* code)
 
 static int ConnectSocket(const char* port, const char* addres, int socktype, struct addrinfo *addrs)
 {
+    TraceLog(LOG_INFO, "ConnectSocket: connecting to socket");
+
     struct addrinfo hints;
 
     memset(&hints, 0, sizeof hints);
@@ -282,6 +275,8 @@ static int ConnectSocket(const char* port, const char* addres, int socktype, str
 
 void DisconnectFromServer()
 {
+    TraceLog(LOG_INFO, "DisconnectFromServer: disconnecting from the server");
+
     close(socket_tcp);
     close(socket_udp);
 }

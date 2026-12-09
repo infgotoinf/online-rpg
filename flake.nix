@@ -17,6 +17,7 @@
       {
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
+            sqlite
             curl
             curl.devdoc
             libGLU
