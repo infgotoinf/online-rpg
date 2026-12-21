@@ -3,11 +3,14 @@
 [![Build Project - WebAssembly](https://github.com/infgotoinf/online-rpg/actions/workflows/build_webassembly.yml/badge.svg)](https://github.com/infgotoinf/online-rpg/actions/workflows/build_webassembly.yml)
 
 
-![$(Game Title)](./assets/logo.png)
+![Online RPG](./assets/logo.png)
 
 Online RPG. Right now you can only create an accont or login into existing one stored in SQLite database and create or host a lobby. You connect to a lobby with a code generated upon lobby creation. Right now you can't do anything in lobby, but to copy a code. Connection is made with just C sockets.
 
-<!-- $(Game screenshots) -->
+![login](./screenshots/login.png)
+![main_menu](./screenshots/main_menu.png)
+![join](./screenshots/join.png)
+![room](./screenshots/room.png)
 
 <!-- _[![YouTube trailer](https://img.youtube.com/vi/VIDEO_ID/0.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)_ -->
 <!-- _[![YouTube Gameplay](https://img.youtube.com/vi/VIDEO_ID/0.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)_ -->
